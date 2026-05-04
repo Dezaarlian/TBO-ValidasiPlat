@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Validasi Pelat Nomor & Simulasi DFA</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --bg-color: #f8fafc;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --success-bg: #dcfce7;
+            --success-text: #166534;
+            --error-bg: #fee2e2;
+            --error-text: #991b1b;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 20px 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .card {
+            background: white;
+            width: 100%;
+            max-width: 500px;
+            padding: 40px 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            position: relative;
+        }
+
+        h2 { color: var(--text-main); font-weight: 700; font-size: 24px; margin-bottom: 8px; }
+        p.subtitle { color: var(--text-muted); font-size: 14px; margin-bottom: 25px; line-height: 1.5; }
+
+        .input-wrapper { margin-bottom: 20px; }
+        input[type="text"] {
+            width: 100%; padding: 15px 20px; font-size: 22px; font-weight: 700;
+            letter-spacing: 2px; color: #000; border: 3px solid #000; border-radius: 8px;
+            text-transform: uppercase; text-align: center; outline: none; transition: 0.3s;
+        }
+        input[type="text"]:focus { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(37,99,235,0.2); }
+
+        button {
+            width: 100%; padding: 14px; background-color: var(--primary); color: white;
+            border: none; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer; transition: 0.2s;
+        }
+        button:hover { background-color: var(--primary-hover); transform: translateY(-2px); }
+
+        /* Area Hasil */
+        #hasil-container {
+            margin-top: 20px; padding: 15px; border-radius: 10px; display: none;
+            text-align: left; align-items: flex-start; gap: 12px; font-weight: 600;
+        }
+        .valid { background-color: var(--success-bg); color: var(--success-text); border: 1px solid #bbf7d0; }
+        .invalid { background-color: var(--error-bg); color: var(--error-text); border: 1px solid #fecaca; }
+
+        /* Simulasi DFA */
+        #simulasi-box {
+            margin-top: 20px; background: #f1f5f9; border: 1px solid #e2e8f0;
+            border-radius: 10px; padding: 15px; text-align: left; display: none;
+            max-height: 250px; overflow-y: auto;
+        }
+        .sim-title { font-size: 14px; font-weight: 700; color: #334155; margin-bottom: 10px; border-bottom: 1px solid #cbd5e1; padding-bottom: 5px;}
+        .step {
+            font-size: 13px; color: #475569; padding: 8px; border-bottom: 1px dashed #cbd5e1;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .step:last-child { border-bottom: none; }
+        .badge {
+            background: #e2e8f0; color: #334155; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 700;
+        }
+        .badge.state { background: var(--primary); color: white; }
+        .badge.dead { background: #ef4444; color: white; }
+        .badge.final { background: #10b981; color: white; }
+
+        /* Anggota Kelompok */
+        .team-section {
+            margin-top: 30px; padding-top: 15px; border-top: 1px solid #e2e8f0;
+        }
+        .team-title { font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px;}
+        .team-members { font-size: 13px; color: var(--text-main); font-weight: 500; line-height: 1.6;}
+        
+        .loader {
+            border: 3px solid rgba(255,255,255,0.3); border-top: 3px solid white; border-radius: 50%;
+            width: 20px; height: 20px; animation: spin 1s linear infinite; display: none; margin: 0 auto;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h2>Validasi Pelat Nomor</h2>
+        <p class="subtitle">Sistem validasi berbasis <b>DFA</b> & <b>Regex Wilayah Indonesia</b>.</p>
+
+        <div class="input-wrapper">
+            <input type="text" id="inputPelat" placeholder="BG 1234 ABC" autocomplete="off">
+        </div>
+
+        <button id="btnSubmit" onclick="prosesValidasi()">
+            <span id="btnText">Cek Validasi & Simulasi</span>
+            <div id="loader" class="loader"></div>
+        </button>
+
+        <div id="hasil-container" style="display: none;">
+            <div id="iconHasil" style="font-size: 24px;"></div>
+            <div>
+                <h4 id="judulHasil" style="margin-bottom: 4px; font-size: 15px;"></h4>
+                <p id="pesanHasil" style="font-size: 12px; font-weight: 400;"></p>
+            </div>
+        </div>
+
+        <div id="simulasi-box">
+            <div class="sim-title">Jejak Status DFA (State Transition)</div>
+            <div id="simulasi-content"></div>
+        </div>
+
+        <div class="team-section">
+            <div class="team-title">Tim Pengembang (Kelompok)</div>
+            <div class="team-members">
+                Deza Arlian • Juliana Imama • Amsal Siregar • Raihan Agasi
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const dfaTable = {
+            'q0': {'L': 'q1'},
+            'q1': {'L': 'q2', 'S': 'q3'},
+            'q2': {'S': 'q3'},
+            'q3': {'N': 'q4'},
+            'q4': {'N': 'q5', 'S': 'q8'},
+            'q5': {'N': 'q6', 'S': 'q8'},
+            'q6': {'N': 'q7', 'S': 'q8'},
+            'q7': {'S': 'q8'},
+            'q8': {'L': 'q9'},
+            'q9': {'L': 'q10'},
+            'q10': {'L': 'q11'},
+            'q11': {}
+        };
+        const finalStates = ['q9', 'q10', 'q11'];
+
+        // Daftar valid berdasarkan tabel wilayah Indonesia
+        const kodeWilayahValid = ["A", "B", "D", "E", "F", "G", "H", "K", "L", "M", "N", "P", "R", "S", "T", "AA", "AB", "AD", "AE", "AG", "BA", "BB", "BD", "BE", "BG", "BH", "BK", "BL", "BM", "BN", "CC", "CD", "DA", "DB", "DD", "DE", "DG", "DH", "DK", "DL", "DM", "DN", "DR", "DS", "EA", "EB", "ED", "KB", "KT", "W", "Z"];
+
+        async function prosesValidasi() {
+            const input = document.getElementById('inputPelat').value.toUpperCase().trim();
+            if (!input) return;
+
+            setLoading(true);
+
+            try {
+                const respon = await fetch('http://127.0.0.1:5000/api/validasi', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ pelat: input })
+                });
+                const data = await respon.json();
+
+                jalankanSimulasiDFA(input);
+                tampilkanHasil(data);
+
+            } catch (error) {
+                tampilkanErrorKoneksi();
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        function jalankanSimulasiDFA(inputStr) {
+            const simBox = document.getElementById('simulasi-box');
+            const simContent = document.getElementById('simulasi-content');
+            simContent.innerHTML = ''; 
+            simBox.style.display = 'block';
+
+            let currentState = 'q0';
+            let isDead = false;
+            let prefixHuruf = "";
+            let bacaPrefix = true;
+
+            for (let i = 0; i < inputStr.length; i++) {
+                const char = inputStr[i];
+                let type = '';
+                let typeName = '';
+
+                if (/[A-Z]/.test(char)) { type = 'L'; typeName = 'Huruf'; }
+                else if (/[0-9]/.test(char)) { type = 'N'; typeName = 'Angka'; }
+                else if (char === ' ') { type = 'S'; typeName = 'Spasi'; }
+                else { type = 'X'; typeName = 'Tidak Dikenal'; }
+
+                if (bacaPrefix && type === 'L') {
+                    prefixHuruf += char;
+                }
+
+                let nextState = 'Dead';
+                if (!isDead && dfaTable[currentState] && dfaTable[currentState][type]) {
+                    nextState = dfaTable[currentState][type];
+                    
+                    // Verifikasi apakah prefix valid sebelum masuk ke state pembacaan angka
+                    if (bacaPrefix && type === 'S') {
+                        bacaPrefix = false;
+                        if (!kodeWilayahValid.includes(prefixHuruf)) {
+                            isDead = true;
+                            nextState = 'Dead';
+                        }
+                    }
+                } else {
+                    isDead = true;
+                }
+
+                const stepDiv = document.createElement('div');
+                stepDiv.className = 'step';
+                
+                let stateBadge = `<span class="badge state">${currentState} ➔ ${nextState}</span>`;
+                if (isDead) {
+                    if(!kodeWilayahValid.includes(prefixHuruf) && !bacaPrefix && currentState !== 'Dead') {
+                        stateBadge = `<span class="badge dead">Kode '${prefixHuruf}' Tidak Terdaftar ➔ Dead State</span>`;
+                    } else {
+                        stateBadge = `<span class="badge dead">${currentState} ➔ Dead State</span>`;
+                    }
+                }
+
+                stepDiv.innerHTML = `<span>Baca: <b>'${char}'</b> <span class="badge">${typeName}</span></span>${stateBadge}`;
+                simContent.appendChild(stepDiv);
+
+                if (isDead) break;
+                currentState = nextState;
+            }
+
+            const finalDiv = document.createElement('div');
+            finalDiv.className = 'step';
+            finalDiv.style.marginTop = '10px';
+            finalDiv.style.background = isDead ? '#fee2e2' : '#dcfce7';
+            finalDiv.style.borderRadius = '5px';
+
+            if (isDead) {
+                finalDiv.innerHTML = `<b>Kesimpulan:</b> <span class="badge dead">Ditolak (Crash / Wilayah Invalid)</span>`;
+            } else if (finalStates.includes(currentState)) {
+                finalDiv.innerHTML = `<b>Kesimpulan:</b> <span class="badge final">Diterima di Final State (${currentState})</span>`;
+            } else {
+                finalDiv.innerHTML = `<b>Kesimpulan:</b> <span class="badge dead">Berhenti BUKAN di Final State (${currentState})</span>`;
+            }
+            simContent.appendChild(finalDiv);
+        }
+
+        function tampilkanHasil(data) {
+            const divHasil = document.getElementById('hasil-container');
+            const iconHasil = document.getElementById('iconHasil');
+            const judulHasil = document.getElementById('judulHasil');
+            const pesanHasil = document.getElementById('pesanHasil');
+            
+            divHasil.style.display = "flex";
+            if (data.is_valid) {
+                divHasil.className = "valid";
+                iconHasil.innerHTML = "✅";
+                judulHasil.textContent = "Format Valid";
+                pesanHasil.innerHTML = `Plat terdaftar di <b>${data.wilayah}</b>.`;
+            } else {
+                divHasil.className = "invalid";
+                iconHasil.innerHTML = "❌";
+                judulHasil.textContent = "Format Tidak Valid";
+                pesanHasil.textContent = data.keterangan;
+            }
+        }
+
+        function tampilkanErrorKoneksi() {
+            const divHasil = document.getElementById('hasil-container');
+            divHasil.style.display = "flex";
+            divHasil.className = "invalid";
+            document.getElementById('iconHasil').innerHTML = "⚠️";
+            document.getElementById('judulHasil').textContent = "Koneksi Terputus";
+            document.getElementById('pesanHasil').innerHTML = "Server tidak berjalan - Sambungkan API.";
+            document.getElementById('simulasi-box').style.display = 'none';
+        }
+
+        function setLoading(isLoading) {
+            document.getElementById('btnText').style.display = isLoading ? "none" : "block";
+            document.getElementById('loader').style.display = isLoading ? "block" : "none";
+            document.getElementById('btnSubmit').disabled = isLoading;
+        }
+
+        document.getElementById("inputPelat").addEventListener("input", function() {
+            this.value = this.value.replace(/\s\s+/g, ' '); 
+        });
+        document.getElementById("inputPelat").addEventListener("keypress", function(e) {
+            if (e.key === "Enter") { e.preventDefault(); prosesValidasi(); }
+        });
+    </script>
+</body>
+</html>
